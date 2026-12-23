@@ -51,14 +51,18 @@ def size_names():
     for f in SIZE_FILES:
         if (SRC / f).is_file():
             names.update(definitions((SRC / f).read_text()))
-    # CoralFlower cold UI handlers only. Keep note dispatch, input polling,
-    # rendering, audio, storage and OTA paths at their existing optimization.
+    # Size-optimize complex, non-audio page composition only. Leave hot
+    # drawing primitives, note dispatch, storage and OTA code unchanged.
+    # The previous UI-handler selection grew the image by 32 bytes.
     names.update({
-        "ui_knob_info", "ui_knob_turn", "ui_select", "ui_presets",
-        "ui_algo", "ui_open", "ui_button", "cf_save_name_init",
-        "cf_save_open", "cf_bt_allowed", "cf_bt_can_run",
-        "cf_bt_status_is", "cf_bt_status_starts", "cu_spell_update",
-        "screen_pages", "ui_ctx_from_track", "ui_keycap",
+        "view_display", "view_usb", "view_midi", "view_reset",
+        "view_play", "view_bass", "view_glide", "view_va_osc",
+        "view_va_filter", "view_va_env", "view_va_lfo", "view_va_mod",
+        "view_va", "view_fm_scaling", "view_fm_tuning", "view_fm_level",
+        "view_fm_lfo", "view_fm", "view_sel", "view_arp", "view_save",
+        "draw_sq_track", "draw_sq_tracks", "draw_sq_song", "draw_sq_help",
+        "dm_draw_carousel", "dm_draw_help", "view_drum",
+        "draw_fx", "draw_sel", "draw_env", "draw_edit", "draw_generic",
     })
     return names
 
