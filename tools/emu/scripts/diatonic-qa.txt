@@ -1,0 +1,25 @@
+wait 2500
+turn ALGORITHM 1
+turn K1 3
+wait 150
+shot diatonic-home
+key 7 down
+wait 200
+shot automatic-c
+dump
+key 7 up
+key 9 down
+wait 200
+shot automatic-dm
+dump
+key 20 down
+wait 250
+shot override-d-major
+dump
+key 20 up
+wait 250
+shot return-dm
+dump
+key 9 up
+wait 3000
+dump

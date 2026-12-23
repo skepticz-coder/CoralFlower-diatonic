@@ -20,22 +20,26 @@ KEYS = [0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26]
 PRESETS = [0, 25, 30]                                       # PRESETS turned from FM ORGAN: +25 VA POLY KEYS, +30
 
 
-def script(seed, preset, steps=120):
+def script(seed, preset, steps=120, diatonic=False):
     rnd = random.Random(seed)
     out = ["wait 2500", "turn ALGORITHM 1", "wait 100"]     # Top Lock -> Top
+    if diatonic:
+        out += ["turn K1 3", "wait 100"]  # clamp to Diatonic from any default
     if preset:
         out += [f"turn PRESETS {preset}", "wait 300"]
     held = []
     for _ in range(steps):
         nb, nr = rnd.choice(BTN), rnd.choice(KEYS)
-        ev = [(k, "up") for k in held] + [(nb, "down"), (nr, "down")]
+        new = [nr] if diatonic and rnd.randrange(3) == 0 else [nb, nr]
+        ev = ([(k, "up") for k in held if k not in new] + [(k, "down") for k in new if k not in held]
+              if diatonic else [(k, "up") for k in held] + [(k, "down") for k in new])
         rnd.shuffle(ev)
         for k, d in ev:
             out.append(f"keyq {k} {d}")
             w = rnd.choice([0, 0, 0, 1, 2, 3, 5, 8])
             if w:
                 out.append(f"wait {w}")
-        held = [nb, nr]
+        held = new
         out += [f"wait {rnd.randint(30, 160)}", "dump"]
     out += [f"keyq {k} up" for k in held] + ["wait 4000", "dump"]
     return "\n".join(out) + "\n"
@@ -59,16 +63,17 @@ def check(text):
 
 
 def main():
-    seeds = int(sys.argv[1]) if len(sys.argv) > 1 else 6
+    seeds = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 6
+    diatonic = "--diatonic" in sys.argv[1:]
     failed = 0
     with tempfile.TemporaryDirectory() as tmp:
         for preset in PRESETS:
             for seed in range(1, seeds + 1):
                 p = Path(tmp) / "s.txt"
-                p.write_text(script(seed, preset))
+                p.write_text(script(seed, preset, diatonic=diatonic))
                 r = subprocess.run(["sh", "tools/emu/cf_headless.sh", str(p)], cwd=ROOT, capture_output=True, text=True)
                 n, bad, voices = check(r.stdout + r.stderr)
-                ok = n > 100 and bad == 0 and voices == 0
+                ok = r.returncode == 0 and n > 100 and bad == 0 and voices == 0
                 failed += not ok
                 print(f"PRESETS +{preset:2} seed {seed}: {n} changes, {bad} with a stuck note, {voices} voices left "
                       f"{'ok' if ok else 'FAIL'}")

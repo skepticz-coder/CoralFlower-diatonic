@@ -59,6 +59,10 @@ before you install anything.
   </tr>
 </table>
 
+## Diatonic test branch
+
+The feature branch's GitHub Actions check workflow builds a downloadable browser preview and, only when all checks pass, a separate firmware candidate. No release is published and main is not changed. In the browser-preview ZIP, extract the folder, run `python3 -m http.server 8000` there, then open `http://localhost:8000/play/` on a computer. The `qa/` folder contains LCD screenshots and state dumps from the automatic chord/override test. This is a test build, not hardware-validated firmware.
+
 ## Install
 
 1. Open <https://ficusficusov.github.io/CoralFlower/> in **Chrome or Edge** on a computer. Only these browsers can talk
