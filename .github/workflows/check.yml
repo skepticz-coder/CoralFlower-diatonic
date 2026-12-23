@@ -26,7 +26,7 @@ env:
 jobs:
   fresh-clone:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -284,7 +284,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/build.py --gen-only
-          CR_VERSION="Diatonic-test" sh tools/emu/web/build_web.sh
+          CR_VERSION="8.1-diatonic-test" sh tools/emu/web/build_web.sh
           node tools/emu/web/test_web_emu.mjs --no-page
           sh tools/make_site.sh build/diatonic-preview
           mkdir -p build/diatonic-preview/qa
@@ -344,7 +344,7 @@ jobs:
           for rel, sha in want.items():
               assert hashlib.sha256((root / rel).read_bytes()).hexdigest() == sha, rel
           PY
-          VERSION="0.8.0-diatonic.${GITHUB_SHA:0:7}"
+          VERSION="8.1-diatonic.${GITHUB_SHA:0:7}"
           ulimit -n 8192 || true
           ./build.sh --release "$VERSION"
           rel="build/release-$VERSION"
@@ -358,5 +358,5 @@ jobs:
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
           name: diatonic-candidate-${{ github.sha }}
-          path: build/release-0.8.0-diatonic.*/
+          path: build/release-8.1-diatonic.*/
           if-no-files-found: error

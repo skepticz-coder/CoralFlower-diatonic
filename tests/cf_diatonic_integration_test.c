@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Diatonic regression: actual emulator/audio/MIDI and sequencer resolver. */
-#define main cf_play_hold_fixture_main
+#define CF_PLAY_HOLD_FIXTURE
 #include "cf_play_hold_test.c"
-#undef main
+#undef CF_PLAY_HOLD_FIXTURE
 
 static void quiet(void)
 {

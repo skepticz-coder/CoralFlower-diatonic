@@ -129,6 +129,7 @@ static const uint32_t midi_before[4][2][3] = {
     {{0x9481dbfcu, 0x1c7803ffu, 0xfbfafcf6u}, {0x9481dbfcu, 0x1c7803ffu, 0xfbfafcf6u}},
     {{0xffd5c138u, 0xb12a8e7du, 0x09cef6acu}, {0xffd5c138u, 0xb12a8e7du, 0x09cef6acu}},
 };
+#ifndef CF_PLAY_HOLD_FIXTURE
 int main(int argc,char **argv)
 {
     if(argc<5)return 2;
@@ -185,3 +186,4 @@ int main(int argc,char **argv)
     printf("HOLD rt=%u glide=%u preset=%u checks=%u failures=%u\n",rt,g,preset,checks,failed);
     return failed?1:0;
 }
+#endif /* CF_PLAY_HOLD_FIXTURE */
