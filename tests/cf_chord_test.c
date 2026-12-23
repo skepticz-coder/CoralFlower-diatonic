@@ -519,8 +519,8 @@ int main(void)
 
     setup(CF_ALG_SIDE, CF_Q_KEY, 0, CF_SC_MAJOR);
     down(9); NOTES("Side Dm", 62, 65, 69);
-    down(1); NOTES("Side major override", 62, 66, 69);
-    up(1); NOTES("Side returns to Dm", 62, 65, 69); up(9);
+    down(25); NOTES("Side major override", 62, 66, 69); /* old Top HOLD occupies key 1 */
+    up(25); NOTES("Side returns to Dm", 62, 65, 69); up(9);
     down(CF_KEY_EXT + 71); NOTES("MIDI root Bdim", 71, 74, 77);
     up(CF_KEY_EXT + 71);
     CHECK(!C.out.sounding, "MIDI root release is silent");
