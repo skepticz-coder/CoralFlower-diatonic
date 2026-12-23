@@ -27,7 +27,8 @@
                                  * that pitch (OCT moves it; Quantize snaps it as the Side piano does) */
 
 enum { CF_ALG_TOP = 0, CF_ALG_TOP_LOCK, CF_ALG_SIDE, CF_ALG_SIDE_LOCK, CF_NALGS };
-enum { CF_Q_OFF = 0, CF_Q_BASIC, CF_Q_FULL };
+/* Keep the original on-flash values; Diatonic is an additional HOME choice. */
+enum { CF_Q_OFF = 0, CF_Q_BASIC, CF_Q_FULL, CF_Q_KEY, CF_NQUANTIZE };
 enum { CF_ROLE_NONE = 0, CF_ROLE_ROOT, CF_ROLE_BUTTON };
 #define CF_TYPE_DEFAULT 0xFFu   /* a merged form with no type of its own: the scale's chord, or major */
 

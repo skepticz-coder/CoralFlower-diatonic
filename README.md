@@ -20,6 +20,7 @@ before you install anything.
 ## What it does
 
 - **Notes or chords.** The lower keys play the notes of a scale you choose. Press an upper key, and each note
+  * **Diatonic mode.** On HOME, turn the QUANTIZE knob to Diatonic and set KEY and SCALE as usual. Root keys alone play scale-derived chords (e.g. major, minor or diminished in major and natural minor scales). Existing chord-type buttons override the automatic chord without forcing it back into scale. In non-Lock layouts release the modifier to return to automatic chords; in Lock layouts tap the latched modifier again to clear it. HOLD still sustains roots. Choose Off, Basic or Full to restore the original playing behaviour.
   becomes a chord: major, minor, sus2 or sus4, plus major and minor 6, 7 and add9. Press two upper keys together to
   combine them. The chord stays on until you choose another one. The key marked Off turns chords off, and the keys
   play single notes, several at once. Choose from 27 scales, chromatic included, starting on any note. Chord glide (off by default) slides

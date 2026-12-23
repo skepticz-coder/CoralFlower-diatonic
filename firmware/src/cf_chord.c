@@ -289,13 +289,15 @@ static int cfc_resolve(cf_chord_t *c)
     int i, nb = cfc_is_top(g->algo) ? CF_TOP_NBTN : CF_SIDE_NBTN, changed;
     /* the lights show the buttons; the notes come from `play`, which follows them except while kept (cfc_root takes
      * them) */
-    if (!(c->keep && c->nroots && !c->bare && (!c->hold || cfc_any_down(c))))
+    if (g->quantize == CF_Q_KEY || !(c->keep && c->nroots && !c->bare && (!c->hold || cfc_any_down(c))))
         c->play = eff;                            /* (HOLD with no key down: a type tapped changes the held chord) */
     use = c->play;
     off = cfc_is_top(g->algo) ? cfc_off_mask(g) : 0u;
     /* single notes: Off held, or no chord button at all (the owner's rule, 2026-10-15: keys alone play notes, as many
      * as are held; a chord sounds only while a chord button is down, or latched in Lock) */
-    o.single = (uint8_t)((use & off) != 0 || use == 0);
+    /* Diatonic: no modifier means a scale-derived chord, not a single note.
+     * A held/latched explicit form still takes precedence. */
+    o.single = (uint8_t)((use & off) != 0 || (use == 0 && g->quantize != CF_Q_KEY));
     o.buttons = (eff & off) ? eff : cfc_used(c, eff, nb);
     o.sounding = c->nroots > 0;
     o.hold = c->hold;
@@ -348,7 +350,7 @@ static int cfc_resolve(cf_chord_t *c)
         } else {
             mask = cf_form_mask(&f);
         }
-        if (g->quantize == CF_Q_FULL || (g->quantize == CF_Q_BASIC && f.type == CF_TYPE_DEFAULT && f.add))
+        if (g->quantize == CF_Q_FULL || ((g->quantize == CF_Q_BASIC || g->quantize == CF_Q_KEY) && f.type == CF_TYPE_DEFAULT && f.add))
             mask = cf_mask_snap(mask, o.root_pc, g->scale, g->tonic);
         base = o.root_note;
         inv = f.inv < 0 ? 0 : f.inv;
@@ -398,6 +400,15 @@ void cf_chord_config(cf_chord_t *c, const cf_chord_cfg_t *cfg)
         c->toggle = 0;
         c->nroots = 0;
         c->hold = 0;                              /* keys change roles, do not carry their notes over */
+    }
+    /* Crossing the mode boundary returns to automatic harmony (or bare notes).
+     * Keep any physically held modifier, but never carry an old latch across. */
+    if ((cfg->quantize == CF_Q_KEY) != (c->cfg.quantize == CF_Q_KEY)) {
+        c->locked = 0;
+        c->gesture = c->held;
+        c->toggle = 0;
+        c->play = c->held;
+        c->bare = !c->play;
     }
     c->cfg = *cfg;
     cfc_resolve(c);

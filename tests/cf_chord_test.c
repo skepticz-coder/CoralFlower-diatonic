@@ -484,6 +484,47 @@ int main(void)
     NOTES("Quantize Off: the outside F# as it is, F#m7", 66, 69, 73, 76);
     up(CF_KEY_EXT + 66);
 
+    /* Diatonic: bare roots form the scale's chords. Explicit forms are not snapped. */
+    setup(CF_ALG_TOP, CF_Q_KEY, 0, CF_SC_MAJOR);
+    down(7); NOTES("key mode C", 60, 64, 67); up(7);
+    down(9); NOTES("key mode Dm", 62, 65, 69);
+    C.keep = 1;
+    down(3); NOTES("manual D major on held D", 62, 66, 69);
+    up(3); NOTES("release modifier returns to Dm", 62, 65, 69);
+    up(9); CHECK(!C.out.sounding, "key mode release is silent");
+    down(11); NOTES("key mode Em", 64, 67, 71); up(11);
+    down(12); NOTES("key mode F", 65, 69, 72); up(12);
+    down(14); NOTES("key mode G", 67, 71, 74); up(14);
+    down(16); NOTES("key mode Am", 69, 72, 76); up(16);
+    down(18); NOTES("key mode Bdim", 71, 74, 77); up(18);
+
+    setup(CF_ALG_TOP, CF_Q_KEY, 0, CF_SC_MINOR);
+    down(7); NOTES("natural minor Cm", 60, 63, 67); up(7);
+    down(9); NOTES("natural minor Ddim", 62, 65, 68); up(9);
+    setup(CF_ALG_TOP, CF_Q_KEY, 0, CF_SC_HARM_MINOR);
+    down(14); NOTES("harmonic minor G major", 67, 71, 74); up(14);
+
+    setup(CF_ALG_TOP_LOCK, CF_Q_BASIC, 0, CF_SC_MAJOR);
+    down(3); up(3); /* latch M in legacy mode */
+    down(9); NOTES("legacy D major", 62, 66, 69);
+    G.quantize = CF_Q_KEY;
+    cf_chord_config(&C, &G);
+    NOTES("enter Key clears old latch", 62, 65, 69);
+    down(3); up(3); NOTES("Lock keeps manual D major", 62, 66, 69);
+    down(3); up(3); NOTES("tap latched modifier again returns to Auto", 62, 65, 69);
+    G.quantize = CF_Q_BASIC;
+    cf_chord_config(&C, &G);
+    NOTES("leave Key restores bare single note", 62);
+    up(9);
+
+    setup(CF_ALG_SIDE, CF_Q_KEY, 0, CF_SC_MAJOR);
+    down(9); NOTES("Side Dm", 62, 65, 69);
+    down(1); NOTES("Side major override", 62, 66, 69);
+    up(1); NOTES("Side returns to Dm", 62, 65, 69); up(9);
+    down(CF_KEY_EXT + 71); NOTES("MIDI root Bdim", 71, 74, 77);
+    up(CF_KEY_EXT + 71);
+    CHECK(!C.out.sounding, "MIDI root release is silent");
+
     printf("cf_chord: %d checks, %d failures\n", checks, fails);
     return fails != 0;
 }

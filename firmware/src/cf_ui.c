@@ -184,7 +184,7 @@ static void cf_bt_poll(void)
 }
 
 /* --------------------------------------------------------------- knobs --- */
-static const char *const Q_NAME[3] = {"Off", "Basic", "Full"};
+static const char *const Q_NAME[CF_NQUANTIZE] = {"Off", "Basic", "Full", "Diatonic"};
 static const char *const ALG_NAME[CF_NALGS] = {"Top", "Top Lock", "Side", "Side Lock"};
 
 static void kfmt(char *b, uint32_t n, const char *s) { str_cpy(b, s, n); }
@@ -580,7 +580,7 @@ static void ui_knob_turn(int k, int d)
     switch (cu.scr) {
     case SCR_HOME:
         if (k == 0) {
-            int q = clampi(ui_quantize() + d, CF_Q_OFF, CF_Q_FULL);
+            int q = clampi(ui_quantize() + d, CF_Q_OFF, CF_Q_KEY);
             if (q != ui_quantize()) {
                 bio.arp_auto &= ~BIO_AUTO_FULL;
                 cs.chord.quantize = (uint8_t)q;
