@@ -1702,6 +1702,7 @@ static void cf_xq_drain(void)
         bio.waiting = session != 0;
         memset(bio.track_manual, 0, sizeof bio.track_manual);
         bio.arp_auto = session ? BIO_AUTO_ON | BIO_AUTO_MODE | BIO_AUTO_TIDE | BIO_AUTO_FULL : 0;
+        if (cs.chord.quantize == CF_Q_KEY) bio.arp_auto &= ~BIO_AUTO_FULL;
         cu_spell_update();
         if (session) {
             bio_pref.unlocked = 1;

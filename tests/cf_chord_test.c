@@ -525,6 +525,49 @@ int main(void)
     up(CF_KEY_EXT + 71);
     CHECK(!C.out.sounding, "MIDI root release is silent");
 
+    setup(CF_ALG_TOP, CF_Q_KEY, 0, CF_SC_MAJ_PENT);
+    down(7); NOTES("C pentatonic C major", 60, 64, 67); up(7);
+    down(9); NOTES("C pentatonic Dsus2", 62, 64, 69); up(9);
+    setup(CF_ALG_TOP, CF_Q_KEY, 0, CF_SC_CHROMATIC);
+    down(7); NOTES("chromatic C major", 60, 64, 67); up(7);
+    setup(CF_ALG_TOP, CF_Q_KEY, 0, CF_SC_WHOLE);
+    down(7); NOTES("whole tone C augmented", 60, 64, 68); up(7);
+
+    /* All scales, keys, layouts, physical roots and both MIDI boundaries. */
+    for (int sc = 0; sc < CF_NSCALES; ++sc)
+        for (int tonic = 0; tonic < 12; ++tonic)
+            for (int layout = 0; layout < CF_NALGS; ++layout) {
+                setup(layout, CF_Q_KEY, tonic, sc);
+                for (int k = 0; k < CF_NKEYS + 2; ++k) {
+                    int root = k < CF_NKEYS ? k : CF_KEY_EXT + (k == CF_NKEYS ? 0 : 127);
+                    if (k < CF_NKEYS && cf_key_role_cfg(&G, k, 0) != CF_ROLE_ROOT) continue;
+                    down(root);
+                    CHECK(C.out.sounding && !C.out.single && C.out.n == 3, "automatic triad s=%d tonic=%d layout=%d root=%d", sc, tonic, layout, root);
+                    for (int j = 0; j < C.out.n; ++j) {
+                        CHECK(cf_scale_index(sc, C.out.note[j] - tonic) >= 0, "automatic note in scale");
+                        CHECK(C.out.note[j] <= 127 && (!j || C.out.note[j] > C.out.note[j-1]), "valid distinct MIDI pitches");
+                    }
+                    up(root);
+                    CHECK(!C.out.sounding && !C.nroots, "release returns to silence");
+                }
+            }
+    setup(CF_ALG_TOP_LOCK, CF_Q_KEY, 0, CF_SC_MAJOR);
+    down(7); down(9); NOTES("last root wins", 62, 65, 69);
+    up(9); NOTES("previous held root returns", 60, 64, 67);
+    up(7);
+    down(1); up(1); down(9); up(9);
+    NOTES("HOLD retains automatic Dm", 62, 65, 69);
+    down(3); up(3); NOTES("HOLD override", 62, 66, 69);
+    down(3); up(3); NOTES("HOLD back to auto", 62, 65, 69);
+    down(1); up(1); CHECK(!C.out.sounding, "HOLD off clears");
+    for (int i = 0; i < 1000; ++i) {
+        down(7); down(3); up(3); down(9); up(9); up(7);
+        down(3); up(3);
+        CHECK(!C.out.sounding && !C.nroots && !C.held, "rapid release leaves no roots");
+    }
+    down(7); G.algo = CF_ALG_SIDE_LOCK; cf_chord_config(&C, &G);
+    CHECK(!C.out.sounding && !C.nroots, "layout change clears roots");
+
     printf("cf_chord: %d checks, %d failures\n", checks, fails);
     return fails != 0;
 }

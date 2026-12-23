@@ -40,7 +40,7 @@ typedef struct {
     uint8_t root;                                /* the root's pitch class (its colour, its name) */
     uint8_t rootkey;                             /* the keys that wrote it (their lights show it; a pattern that follows
                                                   * the key plays what they play now): the root key, 0xFF */
-    uint8_t algo_oct;                            /* .. algorithm (0-1), OCT + 3 (2-4), Biotron auto Full (5) */
+    uint8_t algo_oct;                            /* .. algorithm (0-1), OCT + 3 (2-4), Biotron auto Full (5), recorded auto chord (6) */
     uint16_t btns;                               /* .. chord buttons in bits 0..10, optional R style above */
 } sq_ev_t;
 
@@ -51,6 +51,7 @@ _Static_assert(CF_TOP_NBTN == 11 && CF_SIDE_NBTN <= 11, "step chord button bits"
 #define SQ_BUTTONS 0x7ffu
 #define SQ_BIO_PLAY 0x8000u
 #define SQ_BIO_FULL 0x20u                       /* algo_oct, only a newly recorded Biotron ARP step */
+#define SQ_KEY_AUTO 0x40u                       /* algo_oct: bare root recorded as an automatic chord */
 static uint8_t sq_bio_style(const sq_ev_t *e)
 {
     unsigned slot = (e->btns >> 11) & 15u;
@@ -250,6 +251,13 @@ static int sq_resolve_now(cf_chord_t *c, const sq_ev_t *e, const cf_chord_cfg_t 
         cfg.quantize = CF_Q_FULL;
     else if (g == &cfc.cfg && (cfp_cfg.bio_auto & BIO_AUTO_FULL))
         cfg.quantize = cfp_cfg.pattern_quantize;
+    /* KEY Follow preserves the recorded single-note/automatic-chord intent. */
+    if (!(e->btns & SQ_BUTTONS)) {
+        if (e->algo_oct & SQ_KEY_AUTO)
+            cfg.quantize = CF_Q_KEY;
+        else if (cfg.quantize == CF_Q_KEY)
+            cfg.quantize = CF_Q_BASIC;
+    }
     cf_chord_init(c, &cfg);
     for (k = 0; k < CF_NKEYS; k++)               /* the buttons, then the root: the chord, not a bare note */
         if (cf_key_role_cfg(&cfg, k, &idx) == CF_ROLE_BUTTON && !cf_is_off(&cfg, idx) &&

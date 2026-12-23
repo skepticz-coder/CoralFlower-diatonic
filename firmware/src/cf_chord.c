@@ -68,6 +68,17 @@ int cf_key_role_cfg(const cf_chord_cfg_t *cfg, int key, int *index)
 
 static int cfc_clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 
+/* Preserve pitch class at the ends of MIDI range in Key mode. */
+static int cfc_root_range(const cf_chord_cfg_t *cfg, int n)
+{
+    n += 12 * (cfg->octave + CF_OCT_BASE);
+    if (cfg->quantize == CF_Q_KEY) {
+        while (n < 0) n += 12;
+        while (n > 127) n -= 12;
+    }
+    return cfc_clampi(n, 0, 127);
+}
+
 int cf_key_root_note(const cf_chord_cfg_t *cfg, int key)
 {
     int idx, n;
@@ -76,7 +87,7 @@ int cf_key_root_note(const cf_chord_cfg_t *cfg, int key)
         n = key - CF_KEY_EXT;
         if (cfg->quantize != CF_Q_OFF)
             n = cf_snap(cfg->scale, cfg->tonic, n, !IS_UPPER_PC[n % 12]);
-        return cfc_clampi(n + 12 * (cfg->octave + CF_OCT_BASE), 0, 127);
+        return cfc_root_range(cfg, n);
     }
     if (cf_key_role_cfg(cfg, key, &idx) != CF_ROLE_ROOT)
         return -1;
@@ -94,7 +105,7 @@ int cf_key_root_note(const cf_chord_cfg_t *cfg, int key)
         if (cfg->quantize != CF_Q_OFF)
             n = cf_snap(cfg->scale, cfg->tonic, n, !cf_key_is_upper(key));
     }
-    return cfc_clampi(n + 12 * (cfg->octave + CF_OCT_BASE), 0, 127);
+    return cfc_root_range(cfg, n);
 }
 
 static const cf_form_t OFF_FORM = {CF_T_NONE, CF_OFF_ADD, 0, 0};
@@ -342,6 +353,7 @@ static int cfc_resolve(cf_chord_t *c)
         o.root_pc = (uint8_t)(o.root_note % 12);
         if (f.type == CF_TYPE_DEFAULT) {
             mask = g->quantize == CF_Q_OFF ? cf_form_mask(&(cf_form_t){CF_T_MAJ, 0, 0, 0})
+                                           : g->quantize == CF_Q_KEY ? cf_key_mode_mask(g->scale, g->tonic, o.root_pc)
                                            : cf_diatonic_mask(g->scale, g->tonic, o.root_pc, 3);
             {
                 cf_form_t only_adds = {CF_T_NONE, f.add, 0, 0};
@@ -364,6 +376,14 @@ static int cfc_resolve(cf_chord_t *c)
             } else {
                 inv = a;
             }
+        }
+        if (g->quantize == CF_Q_KEY) {
+            /* Fold the voicing down rather than clip notes to 127. */
+            int8_t tones[12];
+            int nt = cf_mask_tones(mask, tones);
+            if (nt)
+                while (base + tones[nt - 1] > 127) base -= 12;
+            while (base < 0) base += 12;
         }
         o.n = (uint8_t)cf_voice(base, mask, inv, o.note);
         o.mask = mask;
