@@ -302,8 +302,12 @@ static void seq_sanitize_fuzz(void)
                       "fuzz event indices and note counts");
                 CHECK(e->len >= 1 && e->pos < 7u * SQ_UB && e->root < 12 && !(e->mask & ~0xfffu),
                       "fuzz event timing and chord");
-                CHECK(!(e->algo_oct & ~(31u | SQ_BIO_FULL)) && ((e->algo_oct >> 2) & 7u) <= 6,
+                CHECK(!(e->algo_oct & ~(31u | SQ_BIO_FULL | SQ_KEY_AUTO)) && ((e->algo_oct >> 2) & 7u) <= 6,
                       "fuzz recorded algorithm and octave");
+                CHECK(!(e->algo_oct & SQ_KEY_AUTO) || (!(e->btns & SQ_BUTTONS) &&
+                       e->rootkey < CF_NKEYS && !(e->algo_oct & SQ_BIO_FULL) &&
+                       (e->trk == SQ_BASS || (e->n >= 3u && e->mask != 1u))),
+                       "saved auto chord flag is limited to valid bare-root steps");
                 CHECK(!(e->algo_oct & SQ_BIO_FULL) || (e->trk != SQ_BASS && sq_bio_style(e)),
                       "saved Full is limited to Biotron steps");
                 CHECK(!(e->btns & ~SQ_BUTTONS) || (e->trk != SQ_BASS && sq_bio_style(e) &&

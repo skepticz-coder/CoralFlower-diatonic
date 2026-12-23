@@ -268,7 +268,9 @@ static void sq_sanitize(void)
             e->mask &= 0xFFFu;
             if (e->trk == SQ_BASS || !sq_bio_style(e)) e->btns &= SQ_BUTTONS;
             uint8_t full = sq_bio_style(e) ? e->algo_oct & SQ_BIO_FULL : 0;
-            uint8_t key_auto = !(e->btns & SQ_BUTTONS) ? e->algo_oct & SQ_KEY_AUTO : 0;
+            uint8_t key_auto = !(e->btns & SQ_BUTTONS) && e->rootkey < CF_NKEYS &&
+                               (e->trk == SQ_BASS || (e->n >= 3u && e->mask != 1u)) && !full
+                               ? e->algo_oct & SQ_KEY_AUTO : 0;
             e->algo_oct &= 31u;
             if ((e->algo_oct >> 2) > 6u) e->algo_oct = (uint8_t)((e->algo_oct & 3u) | (6u << 2));
             e->algo_oct |= full | key_auto;
