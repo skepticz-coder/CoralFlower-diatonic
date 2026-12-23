@@ -51,6 +51,15 @@ def size_names():
     for f in SIZE_FILES:
         if (SRC / f).is_file():
             names.update(definitions((SRC / f).read_text()))
+    # CoralFlower cold UI handlers only. Keep note dispatch, input polling,
+    # rendering, audio, storage and OTA paths at their existing optimization.
+    names.update({
+        "ui_knob_info", "ui_knob_turn", "ui_select", "ui_presets",
+        "ui_algo", "ui_open", "ui_button", "cf_save_name_init",
+        "cf_save_open", "cf_bt_allowed", "cf_bt_can_run",
+        "cf_bt_status_is", "cf_bt_status_starts", "cu_spell_update",
+        "screen_pages", "ui_ctx_from_track", "ui_keycap",
+    })
     return names
 
 
