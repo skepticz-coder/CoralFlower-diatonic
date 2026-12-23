@@ -268,9 +268,12 @@ static void sq_sanitize(void)
             e->mask &= 0xFFFu;
             if (e->trk == SQ_BASS || !sq_bio_style(e)) e->btns &= SQ_BUTTONS;
             uint8_t full = sq_bio_style(e) ? e->algo_oct & SQ_BIO_FULL : 0;
+            uint8_t key_auto = !(e->btns & SQ_BUTTONS) && e->rootkey < CF_NKEYS &&
+                               (e->trk == SQ_BASS || (e->n >= 3u && e->mask != 1u)) && !full
+                               ? e->algo_oct & SQ_KEY_AUTO : 0;
             e->algo_oct &= 31u;
             if ((e->algo_oct >> 2) > 6u) e->algo_oct = (uint8_t)((e->algo_oct & 3u) | (6u << 2));
-            e->algo_oct |= full;
+            e->algo_oct |= full | key_auto;
             /* rootkey >= CF_NKEYS is ignored, including recorded MIDI roots. */
         }
     }
@@ -763,6 +766,7 @@ static void sq_write_poll(void)
             e.btns = sq_capture_buttons(o->buttons);
             e.algo_oct = (uint8_t)((cs.chord.algo & 3u) | (uint32_t)(cs.chord.octave + 3) << 2);
             if (bio.arp_auto & BIO_AUTO_FULL) e.algo_oct |= SQ_BIO_FULL;
+            if (ui_quantize() == CF_Q_KEY && !o->single && !o->buttons) e.algo_oct |= SQ_KEY_AUTO;
             if (sq_put_played(p, &e) < 0) {
                 cf_message("Pattern full");
             } else {
@@ -1746,6 +1750,7 @@ static void sq_from_loop(void)
             v.btns = o->buttons;
             v.rootkey = (uint8_t)(o->single && o->n > 1u ? 0xFFu : c.nroots ? c.root_key[c.nroots - 1u] : 0xFFu);
             v.algo_oct = (uint8_t)((g.algo & 3u) | (uint32_t)(cs.chord.octave + 3) << 2);
+            if (g.quantize == CF_Q_KEY && !o->single && !o->buttons) v.algo_oct |= SQ_KEY_AUTO;
             t0 = t;
         }
     }

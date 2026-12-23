@@ -68,6 +68,17 @@ int cf_key_role_cfg(const cf_chord_cfg_t *cfg, int key, int *index)
 
 static int cfc_clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v; }
 
+/* Preserve pitch class at the ends of MIDI range in Key mode. */
+static int cfc_root_range(const cf_chord_cfg_t *cfg, int n)
+{
+    n += 12 * (cfg->octave + CF_OCT_BASE);
+    if (cfg->quantize == CF_Q_KEY) {
+        while (n < 0) n += 12;
+        while (n > 127) n -= 12;
+    }
+    return cfc_clampi(n, 0, 127);
+}
+
 int cf_key_root_note(const cf_chord_cfg_t *cfg, int key)
 {
     int idx, n;
@@ -76,7 +87,7 @@ int cf_key_root_note(const cf_chord_cfg_t *cfg, int key)
         n = key - CF_KEY_EXT;
         if (cfg->quantize != CF_Q_OFF)
             n = cf_snap(cfg->scale, cfg->tonic, n, !IS_UPPER_PC[n % 12]);
-        return cfc_clampi(n + 12 * (cfg->octave + CF_OCT_BASE), 0, 127);
+        return cfc_root_range(cfg, n);
     }
     if (cf_key_role_cfg(cfg, key, &idx) != CF_ROLE_ROOT)
         return -1;
@@ -94,7 +105,7 @@ int cf_key_root_note(const cf_chord_cfg_t *cfg, int key)
         if (cfg->quantize != CF_Q_OFF)
             n = cf_snap(cfg->scale, cfg->tonic, n, !cf_key_is_upper(key));
     }
-    return cfc_clampi(n + 12 * (cfg->octave + CF_OCT_BASE), 0, 127);
+    return cfc_root_range(cfg, n);
 }
 
 static const cf_form_t OFF_FORM = {CF_T_NONE, CF_OFF_ADD, 0, 0};
@@ -289,13 +300,15 @@ static int cfc_resolve(cf_chord_t *c)
     int i, nb = cfc_is_top(g->algo) ? CF_TOP_NBTN : CF_SIDE_NBTN, changed;
     /* the lights show the buttons; the notes come from `play`, which follows them except while kept (cfc_root takes
      * them) */
-    if (!(c->keep && c->nroots && !c->bare && (!c->hold || cfc_any_down(c))))
+    if (g->quantize == CF_Q_KEY || !(c->keep && c->nroots && !c->bare && (!c->hold || cfc_any_down(c))))
         c->play = eff;                            /* (HOLD with no key down: a type tapped changes the held chord) */
     use = c->play;
     off = cfc_is_top(g->algo) ? cfc_off_mask(g) : 0u;
     /* single notes: Off held, or no chord button at all (the owner's rule, 2026-10-15: keys alone play notes, as many
      * as are held; a chord sounds only while a chord button is down, or latched in Lock) */
-    o.single = (uint8_t)((use & off) != 0 || use == 0);
+    /* Diatonic: no modifier means a scale-derived chord, not a single note.
+     * A held/latched explicit form still takes precedence. */
+    o.single = (uint8_t)((use & off) != 0 || (use == 0 && g->quantize != CF_Q_KEY));
     o.buttons = (eff & off) ? eff : cfc_used(c, eff, nb);
     o.sounding = c->nroots > 0;
     o.hold = c->hold;
@@ -340,6 +353,7 @@ static int cfc_resolve(cf_chord_t *c)
         o.root_pc = (uint8_t)(o.root_note % 12);
         if (f.type == CF_TYPE_DEFAULT) {
             mask = g->quantize == CF_Q_OFF ? cf_form_mask(&(cf_form_t){CF_T_MAJ, 0, 0, 0})
+                                           : g->quantize == CF_Q_KEY ? cf_key_mode_mask(g->scale, g->tonic, o.root_pc)
                                            : cf_diatonic_mask(g->scale, g->tonic, o.root_pc, 3);
             {
                 cf_form_t only_adds = {CF_T_NONE, f.add, 0, 0};
@@ -348,7 +362,7 @@ static int cfc_resolve(cf_chord_t *c)
         } else {
             mask = cf_form_mask(&f);
         }
-        if (g->quantize == CF_Q_FULL || (g->quantize == CF_Q_BASIC && f.type == CF_TYPE_DEFAULT && f.add))
+        if (g->quantize == CF_Q_FULL || ((g->quantize == CF_Q_BASIC || g->quantize == CF_Q_KEY) && f.type == CF_TYPE_DEFAULT && f.add))
             mask = cf_mask_snap(mask, o.root_pc, g->scale, g->tonic);
         base = o.root_note;
         inv = f.inv < 0 ? 0 : f.inv;
@@ -362,6 +376,14 @@ static int cfc_resolve(cf_chord_t *c)
             } else {
                 inv = a;
             }
+        }
+        if (g->quantize == CF_Q_KEY) {
+            /* Fold the voicing down rather than clip notes to 127. */
+            int8_t tones[12];
+            int nt = cf_mask_tones(mask, tones);
+            if (nt)
+                while (base + tones[nt - 1] > 127) base -= 12;
+            while (base < 0) base += 12;
         }
         o.n = (uint8_t)cf_voice(base, mask, inv, o.note);
         o.mask = mask;
@@ -398,6 +420,15 @@ void cf_chord_config(cf_chord_t *c, const cf_chord_cfg_t *cfg)
         c->toggle = 0;
         c->nroots = 0;
         c->hold = 0;                              /* keys change roles, do not carry their notes over */
+    }
+    /* Crossing the mode boundary returns to automatic harmony (or bare notes).
+     * Keep any physically held modifier, but never carry an old latch across. */
+    if ((cfg->quantize == CF_Q_KEY) != (c->cfg.quantize == CF_Q_KEY)) {
+        c->locked = 0;
+        c->gesture = c->held;
+        c->toggle = 0;
+        c->play = c->held;
+        c->bare = !c->play;
     }
     c->cfg = *cfg;
     cfc_resolve(c);

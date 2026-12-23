@@ -97,6 +97,8 @@ int cf_mask_tones(uint32_t mask, int8_t out[12]);
 uint32_t cf_mask_snap(uint32_t mask, int root_pc, int scale, int tonic);
 /* the triad (or with sevenths, as wanted) a scale builds on root_pc by stacking every other scale tone; n tones */
 uint32_t cf_diatonic_mask(int scale, int tonic, int root_pc, int n);
+/* Automatic chord for Key mode. */
+uint32_t cf_key_mode_mask(int scale, int tonic, int root_pc);
 /* the chord type a mask reads as (for names and the plant): CF_T_* */
 int cf_mask_type(uint32_t mask);
 

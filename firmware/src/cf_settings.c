@@ -93,7 +93,7 @@ static void cfs_sanitize(cf_set_t *s)
     uint32_t i;
     cs_defaults(&d);
     if (s->chord.algo >= CF_NALGS) s->chord.algo = d.chord.algo;
-    if (s->chord.quantize > CF_Q_FULL) s->chord.quantize = d.chord.quantize;
+    if (s->chord.quantize >= CF_NQUANTIZE) s->chord.quantize = d.chord.quantize;
     if (s->chord.tonic > 11u) s->chord.tonic = d.chord.tonic;
     if (s->chord.scale >= CF_NSCALES) s->chord.scale = d.chord.scale;
     if (s->chord.octave < -3 || s->chord.octave > 3) s->chord.octave = 0;

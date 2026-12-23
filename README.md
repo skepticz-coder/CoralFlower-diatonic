@@ -24,6 +24,7 @@ before you install anything.
   combine them. The chord stays on until you choose another one. The key marked Off turns chords off, and the keys
   play single notes, several at once. Choose from 27 scales, chromatic included, starting on any note. Chord glide (off by default) slides
   each note into the next chord.
+- **Diatonic mode.** On HOME, turn the QUANTIZE knob to Diatonic and set KEY and SCALE as usual. Root keys alone play scale-derived chords (e.g. major, minor or diminished in major and natural minor scales). Existing chord-type buttons override the automatic chord without forcing it back into scale. In non-Lock layouts release the modifier to return to automatic chords; in Lock layouts tap the latched modifier again to clear it. HOLD still sustains roots. Choose Off, Basic or Full to restore the original playing behaviour. Seven-note scales use stacked scale thirds; other scales prefer in-scale major/minor/diminished/augmented or suspended triads, then stacked scale tones (chromatic defaults to major). KEY Follow preserves the recorded distinction between bare notes and automatic chords.
 - **Two layouts, each with a Lock mode.** In the Top layout, the upper row picks the chord type and the lower row the
   root. In the Side layout, a few keys on the left pick the type and the rest play roots. Lock mode keeps the chord
   type you tapped, so you don't have to hold its key. A new FM-1 starts in Top with Lock; without Lock, a chord
@@ -57,6 +58,10 @@ before you install anything.
     <td><img src="docs/images/take.png" width="260" alt="A take being recorded into a new pattern's Chords track"></td>
   </tr>
 </table>
+
+## Diatonic test branch
+
+The feature branch's GitHub Actions check workflow builds a downloadable browser preview and, only when all checks pass, a separate firmware candidate. No release is published and main is not changed. In the browser-preview ZIP, extract the folder, run `python3 -m http.server 8000` there, then open `http://localhost:8000/play/` on a computer. The `qa/` folder contains LCD screenshots and state dumps from the automatic chord/override test. This is a test build, not hardware-validated firmware.
 
 ## Install
 

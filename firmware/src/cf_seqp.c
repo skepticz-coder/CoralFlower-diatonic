@@ -636,6 +636,8 @@ static void sqp_rec_chord(sqr_ev_t *e)
     e->single = o->single;
     e->btns = sq_capture_buttons(o->buttons);
     e->auto_full = (cfp_cfg.bio_auto & BIO_AUTO_FULL) ? SQ_BIO_FULL : 0;
+    if (cfc.cfg.quantize == CF_Q_KEY && !o->single && !o->buttons)
+        e->auto_full |= SQ_KEY_AUTO;
     e->nb = (uint8_t)(cfp.nb < 2u ? cfp.nb : 2u);
     e->bass[0] = cfp.bass[0];
     e->bass[1] = cfp.bass[1];

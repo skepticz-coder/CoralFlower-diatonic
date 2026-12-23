@@ -51,6 +51,19 @@ def size_names():
     for f in SIZE_FILES:
         if (SRC / f).is_file():
             names.update(definitions((SRC / f).read_text()))
+    # Size-optimize complex, non-audio page composition only. Leave hot
+    # drawing primitives, note dispatch, storage and OTA code unchanged.
+    # The previous UI-handler selection grew the image by 32 bytes.
+    names.update({
+        "view_display", "view_usb", "view_midi", "view_reset",
+        "view_play", "view_bass", "view_glide", "view_va_osc",
+        "view_va_filter", "view_va_env", "view_va_lfo", "view_va_mod",
+        "view_va", "view_fm_scaling", "view_fm_tuning", "view_fm_level",
+        "view_fm_lfo", "view_fm", "view_sel", "view_arp", "view_save",
+        "draw_sq_track", "draw_sq_tracks", "draw_sq_song", "draw_sq_help",
+        "dm_draw_carousel", "dm_draw_help", "view_drum",
+        "draw_fx", "draw_sel", "draw_env", "draw_edit", "draw_generic",
+    })
     return names
 
 

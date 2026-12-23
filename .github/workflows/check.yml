@@ -26,7 +26,7 @@ env:
 jobs:
   fresh-clone:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -64,6 +64,19 @@ jobs:
           printf 'wait 1500\nkey 7 down\nwait 400\nkey 7 up\nwait 300\nbtn SEQ\nwait 300\nbtn SEQ\nwait 300\ndump\n' \
               > build/smoke.txt
           sh tools/emu/cf_headless.sh build/smoke.txt build/smoke | tail -20
+
+      - name: Diatonic chord and emulator integration
+        run: |
+          set -euo pipefail
+          mkdir -p build/host
+          cc -std=c99 -Wall -Wextra -Ifirmware/src -o build/cf_chord_test tests/cf_chord_test.c firmware/src/cf_chord.c \
+             firmware/src/cf_theory.c
+          build/cf_chord_test
+          cc -std=gnu11 -O1 -g -w -fsanitize=address,undefined -DEMU_WEB \
+             -Itools/emu/web/compat -Ibuild/gen -Ifirmware/src \
+             tests/cf_diatonic_integration_test.c -o build/host/cf_diatonic_integration_test -lm
+          build/host/cf_diatonic_integration_test
+          python3 tests/stuck_notes.py 3 --diatonic
 
       - name: Host tests
         run: |
@@ -227,9 +240,6 @@ jobs:
               build/host/cf_arp_disconnect_test "$preset" "$target" "build/host/arp-disconnect-$preset-$target.wav"
             done
           done
-          cc -std=c99 -Wall -Wextra -Ifirmware/src -o build/cf_chord_test tests/cf_chord_test.c firmware/src/cf_chord.c \
-             firmware/src/cf_theory.c
-          build/cf_chord_test
           cc -std=gnu11 -O1 -g -w -fsanitize=address,undefined -DEMU_WEB \
              -Itools/emu/web/compat -Ibuild/gen -Ifirmware/src \
              tests/cf_play_hold_test.c -o build/host/cf_play_hold_test -lm
@@ -251,3 +261,102 @@ jobs:
           set -euo pipefail
           git status --porcelain
           test -z "$(git status --porcelain --untracked-files=no)"
+
+  diatonic-browser:
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feature/diatonic-key-mode' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Python dependencies
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check --only-binary=Pillow "Pillow==$PILLOW_VERSION" "fonttools==$FONTTOOLS_VERSION"
+          python3 -c 'from PIL import features; assert features.check("raqm")'
+      - uses: mymindstorm/setup-emsdk@4528d102f7230f0e7b276855c01ea1159be0e984
+        with:
+          version: "6.0.12"
+          actions-cache-folder: emsdk-cache
+      - name: Build and check WebAssembly emulator
+        run: |
+          set -euo pipefail
+          python3 tools/build.py --gen-only
+          CR_VERSION="8.1-diatonic-test" sh tools/emu/web/build_web.sh
+          node tools/emu/web/test_web_emu.mjs --no-page
+          sh tools/make_site.sh build/diatonic-preview
+          mkdir -p build/diatonic-preview/qa
+          node tools/emu/web/cf_run.mjs tools/emu/scripts/diatonic-qa.txt build/diatonic-preview/qa | tee build/diatonic-preview/qa/dump.txt
+          python3 tests/cf_diatonic_preview_test.py build/diatonic-preview/qa/dump.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          for p in Path("build/diatonic-preview/qa").glob("*.ppm"):
+              Image.open(p).save(p.with_suffix(".png"))
+              p.unlink()
+          PY
+      - name: Upload interactive test emulator (not a public deployment)
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: diatonic-browser-${{ github.sha }}
+          path: build/diatonic-preview/
+          if-no-files-found: error
+
+  diatonic-package:
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/feature/diatonic-key-mode' }}
+    needs: [fresh-clone, diatonic-browser]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      AC79_SDK: ${{ github.workspace }}/tools/sdk
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Python dependencies
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check --only-binary=Pillow "Pillow==$PILLOW_VERSION" "fonttools==$FONTTOOLS_VERSION"
+          python3 -c 'from PIL import features; assert features.check("raqm")'
+      - name: Cache JieLi toolchain
+        id: tc
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.jieli
+          key: jieli-toolchain-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/get_toolchain.sh') }}
+      - name: Fetch JieLi toolchain
+        if: steps.tc.outputs.cache-hit != 'true'
+        run: sh tools/get_toolchain.sh "$HOME/.jieli"
+      - name: Verify SDK and build candidate, no tag or release
+        run: |
+          set -euo pipefail
+          export JIELI_TOOLCHAIN="$HOME/.jieli/toolchain" CF_EVENT_DIAG=0
+          python3 - <<'PY'
+          import ast, hashlib, os
+          from pathlib import Path
+          tree = ast.parse(Path("tools/build.py").read_text())
+          want = next(ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign)
+                      and any(getattr(t, "id", "") == "SDK_SHA256" for t in n.targets))
+          root = Path(os.environ["AC79_SDK"]) / "cpu" / "wl82" / "tools"
+          for rel, sha in want.items():
+              assert hashlib.sha256((root / rel).read_bytes()).hexdigest() == sha, rel
+          PY
+          VERSION="8.1-diatonic.${GITHUB_SHA:0:7}"
+          ulimit -n 8192 || true
+          ./build.sh --release "$VERSION"
+          rel="build/release-$VERSION"
+          for f in "coralflower-$VERSION.fwsc" "coralflower-$VERSION-app.bin" SHA256SUMS LICENSE LICENSING.md; do
+            test -s "$rel/$f"
+          done
+          (cd "$rel" && sha256sum -c SHA256SUMS)
+          printf '%s\n' "$GITHUB_SHA" > "$rel/SOURCE_COMMIT"
+          printf 'CANDIDATE ONLY: automated tests passed; physical FM-1 operation is unverified. Back up before any installation.\n' > "$rel/TEST_STATUS.txt"
+      - name: Upload test firmware artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: diatonic-candidate-${{ github.sha }}
+          path: build/release-8.1-diatonic.*/
+          if-no-files-found: error

@@ -302,6 +302,27 @@ uint32_t cf_diatonic_mask(int scale, int tonic, int root_pc, int n)
     return m;
 }
 
+uint32_t cf_key_mode_mask(int scale, int tonic, int root_pc)
+{
+    /* Seven-note scales retain stacked thirds. Other scales have no
+     * unique harmonization: prefer in-scale triads, then sus chords,
+     * then stacked scale tones. Chromatic defaults to major. */
+    static const uint8_t types[] = {CF_T_MAJ, CF_T_MIN, CF_T_DIM, CF_T_AUG, CF_T_SUS2, CF_T_SUS4};
+    uint32_t rel = 0;
+    int i;
+    if (cf_scale_size(scale) == 7)
+        return cf_diatonic_mask(scale, tonic, root_pc, 3);
+    for (i = 0; i < 12; i++)
+        if (cf_scale_index(scale, root_pc + i - tonic) >= 0)
+            rel |= 1u << i;
+    for (i = 0; i < (int)(sizeof types / sizeof types[0]); i++) {
+        uint32_t m = TYPE_MASK[types[i]];
+        if ((m & rel) == m)
+            return m;
+    }
+    return cf_diatonic_mask(scale, tonic, root_pc, 3);
+}
+
 int cf_mask_type(uint32_t mask)
 {
     uint32_t f = (mask | mask >> 12) & 0xFFFu;
